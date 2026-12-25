@@ -32,7 +32,7 @@ namespace HexPicker
         private readonly IApp _app;
         private readonly Border _panel;
         private readonly Hero _hero = new Hero(W, HeroHeight, Radius);
-        private readonly IconButton _gear, _close, _pick;
+        private readonly IconButton _gear, _minimize, _close, _pick;
         private readonly SwatchGrid _favorites = new SwatchGrid("Favorite colors", PageWidth), _recent = new SwatchGrid("Recent colors", PageWidth);
         private readonly StarButton _star;
         private readonly TextBlock _favoritesHint = Ui.Label("Star a color to keep it here", 12, Ui.Soft);
@@ -58,12 +58,14 @@ namespace HexPicker
 
             // On the colour
             _gear = new IconButton(Ui.Gear, "Settings", _hero.Ink, 36, 18);
+            _minimize = new IconButton(Ui.Dash, "Minimize", _hero.Ink, 36, 18);
             _close = new IconButton(Ui.Cross, "Close (keeps running in the tray)", _hero.Ink, 36, 18);
             _star = new StarButton(_hero.Ink);
             _star.Click += () => { if (_color.HasValue) ToggleFavorite(_color.Value); };
             _pick = new IconButton(Ui.Pipette, "Pick a color", Ui.Brush(Ui.Pane), 60, 25) { HoverScale = 1.07 };
             _pick.SetFill(Colors.White, Colors.White);
             _pick.Click += _app.PickFromWindow;
+            _minimize.Click += Minimize;
             _close.Click += Dismiss;
             _gear.Click += () => ShowPage(!_inSettings);
 
@@ -109,12 +111,14 @@ namespace HexPicker
             Place(body, _hero, 0, 0);
             Place(body, _colorPage, Pad, HeroHeight);
             Place(body, _settingsPage, Pad, HeroHeight);
-            Place(body, _star, W - 128, 12);
-            Place(body, _gear, W - 88, 12);
+            Place(body, _star, W - 168, 12);
+            Place(body, _gear, W - 128, 12);
+            Place(body, _minimize, W - 88, 12);
             Place(body, _close, W - 48, 12);
             Place(body, _pick, W - 82, HeroHeight - 78);
             _panel = Ui.Frame(this, body, Radius);
             _panel.Background = Ui.Brush(Ui.Pane);
+            ResizeMode = ResizeMode.CanMinimize; // also lets a click on the taskbar button minimize it
             _panel.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
 
             // Behaviour
@@ -254,7 +258,7 @@ namespace HexPicker
             if (color.HasValue) _hero.Show(color, Shapes.Hex(color.Value, _app.Settings.IncludeHash), "Click to copy");
             else ShowWelcome();
             Color ink = _hero.InkColor;
-            foreach (Pressable b in new Pressable[] { _star, _gear, _close })
+            foreach (Pressable b in new Pressable[] { _star, _gear, _minimize, _close })
                 b.SetFill(Color.FromArgb(0, ink.R, ink.G, ink.B), Color.FromArgb(38, ink.R, ink.G, ink.B));
             _star.IsEnabled = color.HasValue;
             _star.To(OpacityProperty, color.HasValue ? 1 : 0);
@@ -297,6 +301,7 @@ namespace HexPicker
         /// <summary>Opens the window, or brings it to the front.</summary>
         public void Open()
         {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             bool wasClosing = _closing;
             if (!IsVisible || wasClosing)
             {
@@ -311,14 +316,33 @@ namespace HexPicker
             if (!IsVisible || wasClosing || _vanished)
             {
                 _vanished = false;
-                _panel.RenderTransform.From(ScaleTransform.ScaleXProperty, 0.96, 1, 240);
-                _panel.RenderTransform.From(ScaleTransform.ScaleYProperty, 0.96, 1, 240);
-                this.From(OpacityProperty, 0, 1, 180);
+                FadeIn();
                 Show();
             }
-            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Native.SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             Activate();
+        }
+
+        /// <summary>Fades out to the taskbar. Closing, in contrast, leaves only the tray icon.</summary>
+        private void Minimize()
+        {
+            _panel.RenderTransform.To(ScaleTransform.ScaleXProperty, 0.94, 130);
+            _panel.RenderTransform.To(ScaleTransform.ScaleYProperty, 0.94, 130);
+            this.To(OpacityProperty, 0, 130, null, () => WindowState = WindowState.Minimized);
+        }
+
+        // Whichever way it comes back: the taskbar, Alt+Tab, the tray or a hotkey.
+        protected override void OnStateChanged(EventArgs e)
+        {
+            base.OnStateChanged(e);
+            if (WindowState == WindowState.Normal) FadeIn();
+        }
+
+        private void FadeIn()
+        {
+            _panel.RenderTransform.From(ScaleTransform.ScaleXProperty, 0.96, 1, 240);
+            _panel.RenderTransform.From(ScaleTransform.ScaleYProperty, 0.96, 1, 240);
+            this.From(OpacityProperty, 0, 1, 180);
         }
 
         /// <summary>Fades out to the tray.</summary>
