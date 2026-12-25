@@ -269,6 +269,7 @@ namespace HexPicker
 
     internal sealed class IconButton : Pressable
     {
+        private readonly ToolTip _tip;
         private readonly RotateTransform _turn = new RotateTransform();
 
         public IconButton(string icon, string name, Brush ink, double side = 34, double size = 16) : base(Colors.Transparent, Colors.Transparent, side / 2, name)
@@ -279,11 +280,17 @@ namespace HexPicker
             glyph.RenderTransformOrigin = new Point(0.5, 0.5);
             glyph.RenderTransform = _turn;
             Child = glyph;
-            var tip = Ui.Tip(name);
-            ToolTip = tip;
+            ToolTip = _tip = Ui.Tip(name);
             // A click often hides the window; its hint must not be left behind, or come back with it.
-            Click += () => { tip.IsOpen = false; ToolTipService.SetIsEnabled(this, false); };
+            Click += () => { _tip.IsOpen = false; ToolTipService.SetIsEnabled(this, false); };
             MouseEnter += (s, e) => ToolTipService.SetIsEnabled(this, true);
+        }
+
+        /// <summary>Changes the button's name and hint.</summary>
+        public void Describe(string name)
+        {
+            AutomationProperties.SetName(this, name);
+            ((TextBlock)_tip.Content).Text = name;
         }
 
         public void TurnTo(double degrees) => _turn.To(RotateTransform.AngleProperty, degrees, 380);

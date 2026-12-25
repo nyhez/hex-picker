@@ -59,18 +59,20 @@ namespace HexPicker
         private readonly TrayMenu _menu;
         private readonly Timer _pickDelay = new Timer { Interval = 250 };
         private readonly MainWindow _main;
+        private readonly System.Windows.Application _wpf;
         private PickerOverlay _overlay;
         private CopiedNote _note;
         private bool _reopenAfterPick;
 
         public TrayApp(System.Windows.Application wpf, bool openWindow)
         {
+            _wpf = wpf;
             using (Stream s = IconStream()) _smallIcon = new Icon(s, SystemInformation.SmallIconSize);
             System.Windows.Media.ImageSource windowIcon;
             using (Stream s = IconStream())
                 windowIcon = System.Windows.Media.Imaging.BitmapFrame.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
             _main = new MainWindow(this, windowIcon);
-            _menu = new TrayMenu(OpenWindow, () => _pickDelay.Start(), () => wpf.Shutdown());
+            _menu = new TrayMenu(OpenWindow, () => _pickDelay.Start(), Quit);
 
             _tray = new NotifyIcon { Icon = _smallIcon, Visible = true };
             _tray.MouseUp += (s, e) =>
@@ -116,6 +118,8 @@ namespace HexPicker
             else if (id == OpenId) OpenWindow();
             else if (id == PickId) Pick();
         }
+
+        public void Quit() => _wpf.Shutdown();
 
         private void OpenWindow()
         {

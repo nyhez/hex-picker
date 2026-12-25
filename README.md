@@ -11,7 +11,7 @@ A color picker for Windows that lives in the tray. Press a hotkey, hover over an
 - Shades of each color, and ready-to-paste formats: HEX, RGB, HSL, HSB, .NET, Unity and CSS
 - 24 favorites and the 24 most recent colors
 - Options for the `#`, always on top, and starting with Windows
-- Minimizes to the taskbar, and closes to the tray
+- Minimizes to the taskbar, and closes to the tray or quits, as you prefer
 
 While picking: click, Enter or Space copies. The arrow keys move one pixel, or ten with Shift. Esc or a right-click cancels.
 

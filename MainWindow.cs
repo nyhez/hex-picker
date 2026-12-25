@@ -19,11 +19,13 @@ namespace HexPicker
         string ChangeHotkey(bool forPicking, Hotkey hotkey);
         void PauseHotkeys(bool pause);
         void Save();
+        void Quit();
     }
 
     /// <summary>
     /// The window behind the tray icon. The current colour fills the top; below it are its shades,
-    /// formats, the favourites and the recent colours, or the settings. Changes apply at once; closing only hides it.
+    /// formats, the favourites and the recent colours, or the settings. Changes apply at once; closing only
+    /// hides it, unless the person chose to quit instead.
     /// </summary>
     internal sealed class MainWindow : Window
     {
@@ -41,7 +43,7 @@ namespace HexPicker
         private readonly ValueRow[] _rows = new ValueRow[ColorFormats.RowsPerTab];
         private readonly HotkeyField _pickKey = new HotkeyField("Hotkey to pick a color", false), _openKey = new HotkeyField("Hotkey to open this window", true);
         private readonly TextBlock _keyInfo = Ui.Label("", 12, Ui.Soft);
-        private readonly ToggleRow _hash = new ToggleRow("Include the # when copying"), _onTop = new ToggleRow("Always on top"), _startup = new ToggleRow("Start with Windows");
+        private readonly ToggleRow _hash = new ToggleRow("Include the # when copying"), _onTop = new ToggleRow("Always on top"), _quit = new ToggleRow("Quit when closed"), _startup = new ToggleRow("Start with Windows");
         private readonly Pressable _clear;
         private readonly Canvas _colorPage, _settingsPage;
 
@@ -59,7 +61,7 @@ namespace HexPicker
             // On the colour
             _gear = new IconButton(Ui.Gear, "Settings", _hero.Ink, 36, 18);
             _minimize = new IconButton(Ui.Dash, "Minimize", _hero.Ink, 36, 18);
-            _close = new IconButton(Ui.Cross, "Close (keeps running in the tray)", _hero.Ink, 36, 18);
+            _close = new IconButton(Ui.Cross, "", _hero.Ink, 36, 18);
             _star = new StarButton(_hero.Ink);
             _star.Click += () => { if (_color.HasValue) ToggleFavorite(_color.Value); };
             _pick = new IconButton(Ui.Pipette, "Pick a color", Ui.Brush(Ui.Pane), 60, 25) { HoverScale = 1.07 };
@@ -90,7 +92,7 @@ namespace HexPicker
             _pickKey.Width = _openKey.Width = PageWidth - 116;
             _keyInfo.Width = PageWidth;
             _keyInfo.TextWrapping = TextWrapping.Wrap;
-            _hash.Width = _onTop.Width = _startup.Width = PageWidth;
+            _hash.Width = _onTop.Width = _quit.Width = _startup.Width = PageWidth;
             _clear = new Pressable(Ui.Field, Ui.FieldHover, 10, "Clear recent colors") { Width = PageWidth + Pressable.RingWidth * 2, Height = 42 };
             var clearText = Ui.Label("Clear recent colors", 13.5, Ui.Text, true);
             clearText.HorizontalAlignment = HorizontalAlignment.Center;
@@ -103,9 +105,10 @@ namespace HexPicker
             Place(_settingsPage, _keyInfo, 0, 140);
             Place(_settingsPage, Ui.Label("Options", 13, Ui.Soft, true), 0, 188);
             Place(_settingsPage, _hash, 0, 212);
-            Place(_settingsPage, _onTop, 0, 250);
-            Place(_settingsPage, _startup, 0, 288);
-            Place(_settingsPage, _clear, -Pressable.RingWidth, 344);
+            Place(_settingsPage, _onTop, 0, 248);
+            Place(_settingsPage, _quit, 0, 284);
+            Place(_settingsPage, _startup, 0, 320);
+            Place(_settingsPage, _clear, -Pressable.RingWidth, 376);
 
             var body = new Grid();
             Place(body, _hero, 0, 0);
@@ -146,6 +149,9 @@ namespace HexPicker
             _hash.Toggled += on => { _app.Settings.IncludeHash = on; _app.Save(); ShowColor(_color); };
             _onTop.On = Topmost = _app.Settings.AlwaysOnTop;
             _onTop.Toggled += on => { Topmost = _app.Settings.AlwaysOnTop = on; _app.Save(); };
+            _quit.On = _app.Settings.QuitOnClose;
+            _quit.Toggled += on => { _app.Settings.QuitOnClose = on; _app.Save(); DescribeClose(); };
+            DescribeClose();
             _startup.Toggled += SetStartup;
             _clear.Click += () => { _app.Settings.Recent.Clear(); _app.Save(); ColorAdded(); };
             Deactivated += (s, e) => { _pickKey.StopListening(); _openKey.StopListening(); };
@@ -191,6 +197,9 @@ namespace HexPicker
                 if (!_color.HasValue) ShowWelcome(); // it names the hotkey
             };
         }
+
+        private void DescribeClose() =>
+            _close.Describe(_app.Settings.QuitOnClose ? "Quit" : "Close (keeps running in the tray)");
 
         private void SetStartup(bool on)
         {
@@ -345,7 +354,7 @@ namespace HexPicker
             this.From(OpacityProperty, 0, 1, 180);
         }
 
-        /// <summary>Fades out to the tray.</summary>
+        /// <summary>Fades out, to the tray or for good, as set.</summary>
         private void Dismiss()
         {
             if (_closing) return;
@@ -355,6 +364,7 @@ namespace HexPicker
             this.To(OpacityProperty, 0, 130, null, () =>
             {
                 if (!_closing) return; // reopened meanwhile
+                if (_app.Settings.QuitOnClose) { _app.Quit(); return; }
                 _closing = false;
                 HideNow();
             });
@@ -389,6 +399,7 @@ namespace HexPicker
             base.OnKeyDown(e);
             if (e.Handled || e.Key != Key.Escape) return;
             if (_inSettings) ShowPage(false);
+            else if (_app.Settings.QuitOnClose) Minimize(); // Esc is too easy to press to quit with
             else Dismiss();
         }
     }

@@ -22,6 +22,7 @@ namespace HexPicker
         public Hotkey OpenHotkey; // none until the person sets one
         public bool IncludeHash = true;
         public bool AlwaysOnTop;
+        public bool QuitOnClose; // otherwise closing the window leaves the program in the tray
         public readonly List<Color> Recent = new List<Color>(); // newest first
 
         public readonly List<Color> Favorites = new List<Color>(); // in the order they were added, so they stay put
@@ -62,6 +63,7 @@ namespace HexPicker
                         case "openHotkey": if (Hotkey.TryParse(value, out Hotkey open)) s.OpenHotkey = open; break;
                         case "includeHash": if (bool.TryParse(value, out bool b)) s.IncludeHash = b; break;
                         case "alwaysOnTop": if (bool.TryParse(value, out bool top)) s.AlwaysOnTop = top; break;
+                        case "quitOnClose": if (bool.TryParse(value, out bool quit)) s.QuitOnClose = quit; break;
                         case "recent": ReadColors(value, s.Recent, MaxRecent); break;
                         case "favorites": ReadColors(value, s.Favorites, MaxFavorites); break;
                     }
@@ -91,6 +93,7 @@ namespace HexPicker
                 "openHotkey=" + OpenHotkey.Serialize(),
                 "includeHash=" + IncludeHash,
                 "alwaysOnTop=" + AlwaysOnTop,
+                "quitOnClose=" + QuitOnClose,
                 "favorites=" + WriteColors(Favorites),
                 "recent=" + WriteColors(Recent),
             });
