@@ -8,6 +8,7 @@ A color picker for Windows that lives in the tray. Press a hotkey, hover over an
 
 - Global hotkey to pick a color (Ctrl+Alt+C by default), and an optional one to open the window
 - Magnifier with the exact color, hex code and RGB values under the cursor
+- A plain-words name for each color, such as "Dark blue"
 - Shades of each color, and ready-to-paste formats: HEX, RGB, HSL, HSB, .NET, Unity and CSS
 - 24 favorites and the 24 most recent colors
 - Options for the `#`, always on top, and starting with Windows
@@ -36,4 +37,5 @@ Settings are kept in `%APPDATA%\HexPicker\settings.ini`.
 | `MainWindow.cs`, `ColorViews.cs`, `SettingsViews.cs` | The main window |
 | `SmallWindows.cs` | The "Copied" note and the tray menu |
 | `Ui.cs` | Shared colors, icons, animation and buttons |
+| `ColorNames.cs` | Describes a color in words |
 | `ColorFormats.cs`, `Hotkey.cs`, `Settings.cs`, `Native.cs` | Formats, hotkeys, saved settings and Windows calls |

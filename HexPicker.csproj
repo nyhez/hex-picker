@@ -9,7 +9,7 @@
     <RootNamespace>HexPicker</RootNamespace>
     <Product>Hex Picker</Product>
     <AssemblyTitle>Hex Picker</AssemblyTitle>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <DebugType>none</DebugType>
