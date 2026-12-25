@@ -16,7 +16,7 @@ namespace HexPicker
     {
         private readonly SolidColorBrush _ink = Ui.Brush(Colors.White), _fill = Ui.Brush(Colors.Black);
         private readonly Border _solid, _ring;
-        private readonly TextBlock _name, _code, _hint;
+        private readonly TextBlock _name, _plain, _code, _hint;
         private readonly TranslateTransform _rise = new TranslateTransform();
         private Point _down;
         private bool _pressed;
@@ -44,11 +44,13 @@ namespace HexPicker
             _solid = new Border { Background = _fill, CornerRadius = CornerRadius, Opacity = 0 };
             _ring = new Border { BorderBrush = _ink, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(10), Margin = new Thickness(12, 0, 92, 10), Height = 78, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0 };
 
-            _name = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = _ink, Margin = new Thickness(23, 20, 0, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, TextTrimming = TextTrimming.CharacterEllipsis };
+            _name = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = _ink, TextTrimming = TextTrimming.CharacterEllipsis };
+            _plain = new TextBlock { FontSize = 12.5, Foreground = _ink, Opacity = 0.78, TextTrimming = TextTrimming.CharacterEllipsis };
+            var naming = new StackPanel { Margin = new Thickness(23, 15, 0, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Children = { _name, _plain } };
             _code = new TextBlock { FontSize = 42, FontWeight = FontWeights.SemiBold, Foreground = _ink, RenderTransform = _rise };
             _hint = new TextBlock { FontSize = 13, Foreground = _ink, Opacity = 0.78, Margin = new Thickness(2, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(22, 0, 96, 18), Children = { _code, _hint } };
-            Child = new Grid { Children = { _solid, _ring, _name, words } };
+            Child = new Grid { Children = { _solid, _ring, naming, words } };
             _settle.Tick += (s, e) => Say(null);
         }
 
@@ -64,18 +66,23 @@ namespace HexPicker
             _ink.To(InkColor, 240);
             _idleHint = hint;
             Say(null);
-            string name = color.HasValue ? ColorNames.Describe(color.Value) : "";
-            AutomationProperties.SetName(this, color.HasValue ? $"Copy {code}, {name}" : code);
-            if (_name.Text != name)
-            {
-                _name.Text = name;
-                _name.From(OpacityProperty, 0, 1, 240);
-            }
+            string name = color.HasValue ? ColorNames.Specific(color.Value) : "";
+            string plain = color.HasValue ? ColorNames.Describe(color.Value) : "";
+            AutomationProperties.SetName(this, color.HasValue ? $"Copy {code}, {name}, {plain}" : code);
+            Rename(_name, name, 1);
+            Rename(_plain, plain == name ? "" : plain, 0.78);
             if (_code.Text == code) return;
             _code.Text = code;
             _code.FontSize = color.HasValue ? 42 : 34;
             _rise.From(TranslateTransform.YProperty, 14, 0, 300);
             _code.From(OpacityProperty, 0, 1, 240);
+        }
+
+        private static void Rename(TextBlock line, string text, double opacity)
+        {
+            if (line.Text == text) return;
+            line.Text = text;
+            line.From(OpacityProperty, 0, opacity, 240);
         }
 
         /// <summary>Replaces the small line under the code; null brings the usual one back.</summary>
